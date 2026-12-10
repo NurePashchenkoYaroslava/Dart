@@ -14,7 +14,60 @@ class Equipment {
     required this.purchaseDate,
     required this.condition,
   });
+
+  // Кешований стандартний екземпляр обладнання
+  static final Equipment _defaultEquipment = Equipment(
+    invNumber: 'INV-0000',
+    type: 'Unknown',
+    model: 'Default equipment',
+    room: 1,
+    purchaseDate: DateTime(2000, 1, 1),
+    condition: 'Good',
+  );
+
+  // Іменований фабричний конструктор для розбору CSV
+  factory Equipment.fromCsv(String line) {
+    final parts = line.split(',');
+
+    if (parts.length != expectedCsvFields) {
+      throw FormatException('Очікується $expectedCsvFields полів.');
+    }
+
+    final invNumber = parts[0].trim();
+
+    if (!invRegex.hasMatch(invNumber)) {
+      throw FormatException('Неправильний формат інвентарного номера.');
+    }
+
+    final type = parts[1].trim();
+    final model = parts[2].trim();
+
+    final room = int.tryParse(parts[3].trim());
+    if (room == null) {
+      throw FormatException('Номер аудиторії не є цілим числом.');
+    }
+
+    final purchaseDate = DateTime.tryParse(parts[4].trim());
+    if (purchaseDate == null) {
+      throw FormatException('Неправильний формат дати.');
+    }
+
+    final condition = parts[5].trim();
+
+    return Equipment(
+      invNumber: invNumber,
+      type: type,
+      model: model,
+      room: room,
+      purchaseDate: purchaseDate,
+      condition: condition,
+    );
+  }
+
+  factory Equipment.defaultEquipment() => _defaultEquipment;
+
   int get ageInDays => DateTime.now().difference(purchaseDate).inDays;
+
   @override
   String toString() {
     return 'Equipment('
@@ -36,7 +89,9 @@ const Set<String> allowedConditions = {
 };
 
 const int expectedCsvFields = 6;
+
 final RegExp invRegex = RegExp(r'^(?<prefix>[A-Z]{3})-(?<number>\d{4})$');
+
 const List<String> rawData = [
   'INV-1001,PC,Dell Optiplex 7090,301,2022-09-01,Good',
   'INV-1002,Monitor,Dell UltraSharp,301,2022-09-01,Good',
@@ -57,36 +112,6 @@ const List<String> rawData = [
   'BAD-FORMAT,Laptop,MacBook,301,2024-01-01,Good',
 ];
 
-Equipment? parseLine(String line) {
-  final parts = line.split(',');
-  if (parts.length != expectedCsvFields) {
-    return null;
-  }
-  final invNumber = parts[0].trim();
-  if (!invRegex.hasMatch(invNumber)) {
-    return null;
-  }
-  final type = parts[1].trim();
-  final model = parts[2].trim();
-  final room = int.tryParse(parts[3].trim());
-  if (room == null) {
-    return null;
-  }
-  final purchaseDate = DateTime.tryParse(parts[4].trim());
-  if (purchaseDate == null) {
-    return null;
-  }
-  final condition = parts[5].trim();
-  return Equipment(
-    invNumber: invNumber,
-    type: type,
-    model: model,
-    room: room,
-    purchaseDate: purchaseDate,
-    condition: condition,
-  );
-}
-
 List<String> validateEquipment(Equipment item) {
   final violations = <String>[];
   final currentDate = DateTime.now();
@@ -96,14 +121,17 @@ List<String> validateEquipment(Equipment item) {
       'Номер аудиторії (${item.room}) поза допустимим діапазоном.',
     );
   }
+
   if (item.purchaseDate.isAfter(currentDate)) {
     violations.add('Дата придбання не може бути в майбутньому.');
   }
+
   if (item.purchaseDate.year < 1990) {
     violations.add(
       'Підозріло стара дата придбання: ${item.purchaseDate.year} рік.',
     );
   }
+
   if (!allowedConditions.contains(item.condition)) {
     violations.add(
       'Невідомий стан обладнання: "${item.condition}". '
@@ -126,20 +154,23 @@ String buildReport(
 }) {
   final buffer = StringBuffer();
   buffer.writeln('ЗВІТ ПРО ОБЛАДНАННЯ');
+
   final displayItems = items.take(topCount);
+
   for (final eq in displayItems) {
     String displayInv = eq.invNumber;
+
     if (maskInv) {
       displayInv = displayInv.replaceAllMapped(invRegex, (match) {
         return '${(match as RegExpMatch).namedGroup('prefix')!}-****';
       });
     }
-    final ageInDays = DateTime.now().difference(eq.purchaseDate).inDays;
+
     buffer.writeln(
       'ІНВ: $displayInv$separator'
       'Тип: ${eq.type}$separator'
       'Ауд: ${eq.room}$separator'
-      'Вік: $ageInDays днів$separator'
+      'Вік: ${eq.ageInDays} днів$separator'
       'Стан: ${eq.condition}',
     );
   }
