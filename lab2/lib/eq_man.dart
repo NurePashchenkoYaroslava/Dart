@@ -56,7 +56,7 @@ sealed class EquipmentCategory {
 }
 
 // Домішка з обмеженням on для пристроїв із оновлюваною прошивкою
-mixin FirmwareUpdatable on EquipmentCategory {
+base mixin FirmwareUpdatable on EquipmentCategory {
   String checkFirmwareStatus(int ageInDays) {
     final limitDays = maintenanceIntervalMonths() * 30;
 
@@ -190,18 +190,26 @@ class const Equipment({
   }
 }
 
+// Метод розширення для колекцій обладнання
+extension EquipmentIterableExtension on Iterable<Equipment> {
+  double get averageAgeInDays {
+    if (isEmpty) return 0.0;
+
+    final total = fold<int>(0, (sum, eq) => sum + eq.ageInDays);
+    return total / length;
+  }
+
+  Iterable<Equipment> inRoom(int room) => where((eq) => eq.room == room);
+}
+
 // Узагальнене сховище сутностей із обмеженням типу
 class Repository<T extends Identifiable> {
   final Map<String, T> _items = {};
 
   void add(T item) => _items[item.id] = item;
-
   T? findById(String id) => _items[id];
-
   Iterable<T> where(bool Function(T) test) => _items.values.where(test);
-
   List<T> get all => List.unmodifiable(_items.values);
-
   int get length => _items.length;
 }
 
@@ -256,6 +264,48 @@ bool Function(Equipment) makeTypeFilter(String targetType) {
   return (Equipment eq) => eq.type.toLowerCase() == targetType.toLowerCase();
 }
 
+// Повернення кількох значень через іменований запис (record)
+({int totalPcAge, Equipment? newestInRoom, double avgMonitorAge})
+analyzeEquipmentStats(Iterable<Equipment> items, {required int targetRoom}) {
+  final isPc = makeTypeFilter('PC');
+
+  final totalPcAge = items
+      .where(isPc)
+      .map((eq) => eq.ageInDays)
+      .fold<int>(0, (sum, days) => sum + days);
+
+  final newestInRoom = items.inRoom(targetRoom).fold<Equipment?>(null, (
+    newest,
+    eq,
+  ) {
+    if (newest == null) return eq;
+    return eq.purchaseDate.isAfter(newest.purchaseDate) ? eq : newest;
+  });
+
+  final isMonitor = makeTypeFilter('Monitor');
+  final avgMonitorAge = items.where(isMonitor).averageAgeInDays;
+
+  return (
+    totalPcAge: totalPcAge,
+    newestInRoom: newestInRoom,
+    avgMonitorAge: avgMonitorAge,
+  );
+}
+
+// Зіставлення зі зразком з охоронцем when
+String evaluateMaintenanceStatus(Equipment eq) => switch (eq) {
+  Equipment(condition: EquipmentCondition.broken) =>
+    'Критичний: потрібна заміна або списання',
+  Equipment(condition: EquipmentCondition.needsRepair, :final ageInDays)
+      when ageInDays > 1000 =>
+    'Високий: зношене обладнання потребує ремонту',
+  Equipment(condition: EquipmentCondition.needsRepair) =>
+    'Середній: плановий ремонт',
+  Equipment(:final ageInDays) when ageInDays > 1825 =>
+    'Низький: термін експлуатації понад 5 років',
+  _ => 'Нормальний стан',
+};
+
 String buildReport(
   List<Equipment> items, {
   int topCount = 5,
@@ -272,7 +322,11 @@ String buildReport(
 
     if (maskInv) {
       displayInv = displayInv.replaceAllMapped(invRegex, (match) {
-        return '${(match as RegExpMatch).namedGroup('prefix')!}-****';
+        if (match is RegExpMatch) {
+          return '${match.namedGroup('prefix')}-****';
+        }
+
+        return displayInv;
       });
     }
 
