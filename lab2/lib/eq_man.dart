@@ -1,20 +1,15 @@
-class Equipment {
-  final String invNumber;
-  final String type;
-  final String model;
-  final int room;
-  final DateTime purchaseDate;
-  final String condition;
+abstract interface class Identifiable {
+  String get id;
+}
 
-  const Equipment({
-    required this.invNumber,
-    required this.type,
-    required this.model,
-    required this.room,
-    required this.purchaseDate,
-    required this.condition,
-  });
-
+class const Equipment({
+  required final String invNumber,
+  required final String type,
+  required final String model,
+  required final int room,
+  required final DateTime purchaseDate,
+  required final String condition,
+}) implements Identifiable {
   // Кешований стандартний екземпляр обладнання
   static final Equipment _defaultEquipment = Equipment(
     invNumber: 'INV-0000',
@@ -66,7 +61,27 @@ class Equipment {
 
   factory Equipment.defaultEquipment() => _defaultEquipment;
 
+  @override
+  String get id => invNumber;
+
   int get ageInDays => DateTime.now().difference(purchaseDate).inDays;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+
+    return other is Equipment &&
+        other.invNumber == invNumber &&
+        other.type == type &&
+        other.model == model &&
+        other.room == room &&
+        other.purchaseDate == purchaseDate &&
+        other.condition == condition;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(invNumber, type, model, room, purchaseDate, condition);
 
   @override
   String toString() {
@@ -144,6 +159,21 @@ List<String> validateEquipment(Equipment item) {
 
 bool Function(Equipment) makeTypeFilter(String targetType) {
   return (Equipment eq) => eq.type.toLowerCase() == targetType.toLowerCase();
+}
+
+// Узагальнене сховище сутностей із обмеженням типу
+class Repository<T extends Identifiable> {
+  final Map<String, T> _items = {};
+
+  void add(T item) => _items[item.id] = item;
+
+  T? findById(String id) => _items[id];
+
+  Iterable<T> where(bool Function(T) test) => _items.values.where(test);
+
+  List<T> get all => List.unmodifiable(_items.values);
+
+  int get length => _items.length;
 }
 
 String buildReport(

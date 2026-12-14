@@ -1,9 +1,9 @@
 import 'package:lab1/eq_man.dart';
 
 void main() {
-  print('Етап 1: розбір та валідація');
+  print('Етап 1: розбір, валідація та сховище');
 
-  final validEquipments = <Equipment>[];
+  final repository = Repository<Equipment>();
   var processedLines = 0;
 
   void logProcessed() {
@@ -18,7 +18,7 @@ void main() {
       final violations = validateEquipment(parsed);
 
       if (violations.isEmpty) {
-        validEquipments.add(parsed);
+        repository.add(parsed);
       } else {
         print('Помилка валідації в $line: $violations');
       }
@@ -29,7 +29,7 @@ void main() {
 
   print(
     'Оброблено рядків: $processedLines. '
-    'Успішно додано: ${validEquipments.length}\n',
+    'Успішно додано до сховища: ${repository.length}\n',
   );
 
   // Перевірка роботи фабричного конструктора
@@ -38,11 +38,30 @@ void main() {
 
   print(
     'Повторно отримано той самий стандартний об’єкт: '
-    '${identical(defaultFirst, defaultSecond)}\n',
+    '${identical(defaultFirst, defaultSecond)}',
+  );
+
+  // Перевірка == та hashCode у Set
+  final copyA = Equipment.fromCsv(rawData.first);
+  final copyB = Equipment.fromCsv(rawData.first);
+  final equipmentSet = <Equipment>{copyA, copyB};
+
+  print(
+    'Кількість елементів у Set для двох однакових об’єктів: '
+    '${equipmentSet.length}\n',
+  );
+
+  // Перевірка пошуку за ідентифікатором
+  final foundEquipment = repository.findById('INV-1001');
+
+  print(
+    'Пошук обладнання за ID INV-1001: '
+    '${foundEquipment != null ? "знайдено" : "не знайдено"}\n',
   );
 
   print('Етап 2: конвеєри обробки');
 
+  final validEquipments = repository.all;
   final isPc = makeTypeFilter('PC');
 
   final totalPcAgeDays = validEquipments
@@ -85,7 +104,7 @@ void main() {
 
   final groupedByType = <String, List<Equipment>>{};
 
-  for (final eq in validEquipments) {
+  for (final eq in repository.all) {
     groupedByType.putIfAbsent(eq.type, () => []).add(eq);
   }
 
@@ -109,7 +128,7 @@ void main() {
     });
   }
 
-  final sortedList = List<Equipment>.from(validEquipments);
+  final sortedList = List<Equipment>.from(repository.all);
   sortEquipments(sortedList, ascending: false);
   final report = buildReport(sortedList, topCount: 5, maskInv: true);
   print(report);
