@@ -145,20 +145,19 @@ void main() {
 
   print('\nЕтап 4: сортування та звіт');
 
-  void sortEquipments(List<Equipment> list, {bool ascending = true}) {
-    list.sort((a, b) {
-      int cmp = a.purchaseDate.compareTo(b.purchaseDate);
-
-      if (cmp == 0) {
-        cmp = a.room.compareTo(b.room);
-      }
-
-      return ascending ? cmp : -cmp;
-    });
-  }
-
-  final sortedList = List<Equipment>.from(repository.all);
-  sortEquipments(sortedList, ascending: false);
-  final report = buildReport(sortedList, topCount: 5, maskInv: true);
+  final sortedByDate = List<Equipment>.from(repository.all);
+  sortEquipments(
+    sortedByDate,
+    criterion: SortCriterion.purchaseDate,
+    ascending: false,
+  );
+  final report = buildReport(sortedByDate, topCount: 5, maskInv: true);
   print(report);
+
+  final sortedByRoom = List<Equipment>.from(repository.all);
+  sortEquipments(sortedByRoom, criterion: SortCriterion.room, ascending: true);
+  print(
+    'Перший запис при сортуванні за аудиторією: '
+    '${sortedByRoom.first.invNumber} (ауд. ${sortedByRoom.first.room})',
+  );
 }

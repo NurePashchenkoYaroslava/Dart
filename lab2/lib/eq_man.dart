@@ -1,8 +1,10 @@
+/// Контракт для сутностей, які мають унікальний рядковий ідентифікатор.
 abstract interface class Identifiable {
+  /// Унікальний ідентифікатор сутності.
   String get id;
 }
 
-// Перелічення станів обладнання з полями та методами
+/// Перелічення можливих станів обладнання з полями та методами оцінювання.
 enum EquipmentCondition {
   excellent('Excellent', isOperational: true, priorityScore: 1),
   good('Good', isOperational: true, priorityScore: 2),
@@ -10,18 +12,26 @@ enum EquipmentCondition {
   broken('Broken', isOperational: false, priorityScore: 5),
   old('Old', isOperational: true, priorityScore: 3);
 
+  /// Створює константний елемент стану обладнання.
   const EquipmentCondition(
     this.label, {
     required this.isOperational,
     required this.priorityScore,
   });
 
+  /// Текстова назва стану у вхідних даних.
   final String label;
+
+  /// Ознака того, чи придатне обладнання до експлуатації.
   final bool isOperational;
+
+  /// Числовий пріоритет уваги до стану (від 1 до 5).
   final int priorityScore;
 
+  /// Повертає `true`, якщо обладнання непрацездатне або має високий пріоритет зносу.
   bool requiresAttention() => !isOperational || priorityScore >= 3;
 
+  /// Перетворює текстову мітку [raw] на відповідний елемент [EquipmentCondition].
   static EquipmentCondition fromLabel(String raw) {
     final normalized = raw.trim().toLowerCase();
 
@@ -38,14 +48,18 @@ enum EquipmentCondition {
   String toString() => label;
 }
 
-// Запечатана ієрархія категорій обладнання
+/// Запечатана ієрархія категорій комп’ютерного обладнання.
 sealed class EquipmentCategory {
+  /// Ініціалізує категорію обладнання з назвою [title].
   const EquipmentCategory(this.title);
 
+  /// Назва категорії обладнання.
   final String title;
 
+  /// Повертає рекомендований інтервал технічного обслуговування в місяцях.
   int maintenanceIntervalMonths();
 
+  /// Визначає категорію обладнання за його текстовим типом [rawType].
   factory EquipmentCategory.fromType(String rawType) {
     return switch (rawType.trim().toLowerCase()) {
       'pc' || 'laptop' => const ComputingDevice('Обчислювальна техніка'),
@@ -55,8 +69,9 @@ sealed class EquipmentCategory {
   }
 }
 
-// Домішка з обмеженням on для пристроїв із оновлюваною прошивкою
+/// Домішка з обмеженням `on` для категорій пристроїв із оновлюваною прошивкою.
 base mixin FirmwareUpdatable on EquipmentCategory {
+  /// Перевіряє актуальність прошивки на основі віку пристрою [ageInDays].
   String checkFirmwareStatus(int ageInDays) {
     final limitDays = maintenanceIntervalMonths() * 30;
 
@@ -66,28 +81,34 @@ base mixin FirmwareUpdatable on EquipmentCategory {
   }
 }
 
+/// Категорія обчислювальної техніки (ПК, ноутбуки).
 final class ComputingDevice extends EquipmentCategory with FirmwareUpdatable {
+  /// Створює категорію обчислювальної техніки.
   const ComputingDevice(super.title);
 
   @override
   int maintenanceIntervalMonths() => 6;
 }
 
+/// Категорія мережевого та периферійного обладнання.
 final class NetworkPeripheral extends EquipmentCategory with FirmwareUpdatable {
+  /// Створює категорію мережевого та периферійного обладнання.
   const NetworkPeripheral(super.title);
 
   @override
   int maintenanceIntervalMonths() => 12;
 }
 
+/// Категорія пристроїв виведення зображення (монітори, проєктори).
 final class DisplayDevice extends EquipmentCategory {
+  /// Створює категорію пристроїв виведення.
   const DisplayDevice(super.title);
 
   @override
   int maintenanceIntervalMonths() => 18;
 }
 
-// Вичерпний switch-вираз без гілки default
+/// Обчислює річну норму амортизації для категорії [category] через вичерпний `switch`.
 double getDepreciationRate(EquipmentCategory category) => switch (category) {
   ComputingDevice() => 0.25,
   NetworkPeripheral() => 0.20,
@@ -95,6 +116,7 @@ double getDepreciationRate(EquipmentCategory category) => switch (category) {
   FirmwareUpdatable() => 0.20,
 };
 
+/// Незмінна сутність одиниці комп’ютерного обладнання навчальної лабораторії.
 class const Equipment({
   required final String invNumber,
   required final String type,
@@ -113,7 +135,7 @@ class const Equipment({
     condition: EquipmentCondition.good,
   );
 
-  // Іменований фабричний конструктор для розбору CSV
+  /// Створює екземпляр [Equipment] із CSV-рядка [line] або викидає [FormatException].
   factory Equipment.fromCsv(String line) {
     final parts = line.split(',');
 
@@ -135,9 +157,22 @@ class const Equipment({
       throw FormatException('Номер аудиторії не є цілим числом.');
     }
 
-    final purchaseDate = DateTime.tryParse(parts[4].trim());
+    final dateText = parts[4].trim();
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(dateText)) {
+      throw FormatException('Неправильний формат дати.');
+    }
+
+    final purchaseDate = DateTime.tryParse(dateText);
     if (purchaseDate == null) {
       throw FormatException('Неправильний формат дати.');
+    }
+
+    final normalizedDate =
+        '${purchaseDate.year.toString().padLeft(4, '0')}-'
+        '${purchaseDate.month.toString().padLeft(2, '0')}-'
+        '${purchaseDate.day.toString().padLeft(2, '0')}';
+    if (normalizedDate != dateText) {
+      throw FormatException('Неіснуюча календарна дата.');
     }
 
     final condition = EquipmentCondition.fromLabel(parts[5]);
@@ -152,13 +187,16 @@ class const Equipment({
     );
   }
 
+  /// Повертає кешований стандартний екземпляр обладнання.
   factory Equipment.defaultEquipment() => _defaultEquipment;
 
   @override
   String get id => invNumber;
 
+  /// Обчислює вік обладнання в повних днях від дати придбання.
   int get ageInDays => DateTime.now().difference(purchaseDate).inDays;
 
+  /// Визначає категорію обладнання за його типом.
   EquipmentCategory get category => EquipmentCategory.fromType(type);
 
   @override
@@ -190,8 +228,9 @@ class const Equipment({
   }
 }
 
-// Метод розширення для колекцій обладнання
+/// Методи розширення для агрегування та фільтрації колекцій [Equipment].
 extension EquipmentIterableExtension on Iterable<Equipment> {
+  /// Обчислює середній вік обладнання в днях або повертає `0.0` для порожньої колекції.
   double get averageAgeInDays {
     if (isEmpty) return 0.0;
 
@@ -199,24 +238,37 @@ extension EquipmentIterableExtension on Iterable<Equipment> {
     return total / length;
   }
 
+  /// Відбирає обладнання, розміщене в аудиторії [room].
   Iterable<Equipment> inRoom(int room) => where((eq) => eq.room == room);
 }
 
-// Узагальнене сховище сутностей із обмеженням типу
+/// Узагальнене сховище сутностей, що реалізують [Identifiable].
 class Repository<T extends Identifiable> {
   final Map<String, T> _items = {};
 
+  /// Додає або оновлює елемент [item] у сховищі за його ідентифікатором.
   void add(T item) => _items[item.id] = item;
+
+  /// Шукає сутність за ідентифікатором [id] або повертає `null`.
   T? findById(String id) => _items[id];
+
+  /// Повертає елементи сховища, що задовольняють умову [test].
   Iterable<T> where(bool Function(T) test) => _items.values.where(test);
+
+  /// Повертає незмінний список усіх збережених сутностей.
   List<T> get all => List.unmodifiable(_items.values);
+
+  /// Повертає кількість елементів у сховищі.
   int get length => _items.length;
 }
 
+/// Очікувана кількість полів у CSV-рядку.
 const int expectedCsvFields = 6;
 
+/// Регулярний вираз для перевірки формату інвентарного номера (наприклад, `INV-1001`).
 final RegExp invRegex = RegExp(r'^(?<prefix>[A-Z]{3})-(?<number>\d{4})$');
 
+/// Тестовий набір CSV-рядків для розбору та валідації обладнання.
 const List<String> rawData = [
   'INV-1001,PC,Dell Optiplex 7090,301,2022-09-01,Good',
   'INV-1002,Monitor,Dell UltraSharp,301,2022-09-01,Good',
@@ -237,6 +289,7 @@ const List<String> rawData = [
   'BAD-FORMAT,Laptop,MacBook,301,2024-01-01,Good',
 ];
 
+/// Перевіряє логічні обмеження полів [item] і повертає перелік виявлених порушень.
 List<String> validateEquipment(Equipment item) {
   final violations = <String>[];
   final currentDate = DateTime.now();
@@ -260,11 +313,38 @@ List<String> validateEquipment(Equipment item) {
   return violations;
 }
 
+/// Створює предикат для відбору обладнання за типом [targetType] без урахування регістру.
 bool Function(Equipment) makeTypeFilter(String targetType) {
   return (Equipment eq) => eq.type.toLowerCase() == targetType.toLowerCase();
 }
 
-// Повернення кількох значень через іменований запис (record)
+/// Критерій основного сортування списку обладнання.
+enum SortCriterion { purchaseDate, room }
+
+/// Сортує список [list] за вибраним критерієм [criterion] та напрямом [ascending].
+void sortEquipments(
+  List<Equipment> list, {
+  SortCriterion criterion = SortCriterion.purchaseDate,
+  bool ascending = true,
+}) {
+  list.sort((a, b) {
+    int cmp = switch (criterion) {
+      SortCriterion.purchaseDate => a.purchaseDate.compareTo(b.purchaseDate),
+      SortCriterion.room => a.room.compareTo(b.room),
+    };
+
+    if (cmp == 0) {
+      cmp = switch (criterion) {
+        SortCriterion.purchaseDate => a.room.compareTo(b.room),
+        SortCriterion.room => a.purchaseDate.compareTo(b.purchaseDate),
+      };
+    }
+
+    return ascending ? cmp : -cmp;
+  });
+}
+
+/// Обчислює статистичні показники для [items] та аудиторії [targetRoom], повертаючи іменований запис.
 ({int totalPcAge, Equipment? newestInRoom, double avgMonitorAge})
 analyzeEquipmentStats(Iterable<Equipment> items, {required int targetRoom}) {
   final isPc = makeTypeFilter('PC');
@@ -292,7 +372,7 @@ analyzeEquipmentStats(Iterable<Equipment> items, {required int targetRoom}) {
   );
 }
 
-// Зіставлення зі зразком з охоронцем when
+/// Визначає пріоритет технічного обслуговування обладнання [eq] через зіставлення зі зразком.
 String evaluateMaintenanceStatus(Equipment eq) => switch (eq) {
   Equipment(condition: EquipmentCondition.broken) =>
     'Критичний: потрібна заміна або списання',
@@ -306,6 +386,7 @@ String evaluateMaintenanceStatus(Equipment eq) => switch (eq) {
   _ => 'Нормальний стан',
 };
 
+/// Формує текстовий звіт за першими [topCount] записами списку [items].
 String buildReport(
   List<Equipment> items, {
   int topCount = 5,
