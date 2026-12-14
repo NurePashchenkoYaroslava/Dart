@@ -2,13 +2,106 @@ abstract interface class Identifiable {
   String get id;
 }
 
+// Перелічення станів обладнання з полями та методами
+enum EquipmentCondition {
+  excellent('Excellent', isOperational: true, priorityScore: 1),
+  good('Good', isOperational: true, priorityScore: 2),
+  needsRepair('Needs Repair', isOperational: false, priorityScore: 4),
+  broken('Broken', isOperational: false, priorityScore: 5),
+  old('Old', isOperational: true, priorityScore: 3);
+
+  const EquipmentCondition(
+    this.label, {
+    required this.isOperational,
+    required this.priorityScore,
+  });
+
+  final String label;
+  final bool isOperational;
+  final int priorityScore;
+
+  bool requiresAttention() => !isOperational || priorityScore >= 3;
+
+  static EquipmentCondition fromLabel(String raw) {
+    final normalized = raw.trim().toLowerCase();
+
+    for (final value in EquipmentCondition.values) {
+      if (value.label.toLowerCase() == normalized) {
+        return value;
+      }
+    }
+
+    throw FormatException('Невідомий стан обладнання: "$raw".');
+  }
+
+  @override
+  String toString() => label;
+}
+
+// Запечатана ієрархія категорій обладнання
+sealed class EquipmentCategory {
+  const EquipmentCategory(this.title);
+
+  final String title;
+
+  int maintenanceIntervalMonths();
+
+  factory EquipmentCategory.fromType(String rawType) {
+    return switch (rawType.trim().toLowerCase()) {
+      'pc' || 'laptop' => const ComputingDevice('Обчислювальна техніка'),
+      'monitor' || 'projector' => const DisplayDevice('Пристрої виведення'),
+      _ => const NetworkPeripheral('Мережеве та периферійне обладнання'),
+    };
+  }
+}
+
+// Домішка з обмеженням on для пристроїв із оновлюваною прошивкою
+mixin FirmwareUpdatable on EquipmentCategory {
+  String checkFirmwareStatus(int ageInDays) {
+    final limitDays = maintenanceIntervalMonths() * 30;
+
+    return ageInDays > limitDays
+        ? '[$title] Потрібне оновлення прошивки'
+        : '[$title] Прошивка актуальна';
+  }
+}
+
+final class ComputingDevice extends EquipmentCategory with FirmwareUpdatable {
+  const ComputingDevice(super.title);
+
+  @override
+  int maintenanceIntervalMonths() => 6;
+}
+
+final class NetworkPeripheral extends EquipmentCategory with FirmwareUpdatable {
+  const NetworkPeripheral(super.title);
+
+  @override
+  int maintenanceIntervalMonths() => 12;
+}
+
+final class DisplayDevice extends EquipmentCategory {
+  const DisplayDevice(super.title);
+
+  @override
+  int maintenanceIntervalMonths() => 18;
+}
+
+// Вичерпний switch-вираз без гілки default
+double getDepreciationRate(EquipmentCategory category) => switch (category) {
+  ComputingDevice() => 0.25,
+  NetworkPeripheral() => 0.20,
+  DisplayDevice() => 0.15,
+  FirmwareUpdatable() => 0.20,
+};
+
 class const Equipment({
   required final String invNumber,
   required final String type,
   required final String model,
   required final int room,
   required final DateTime purchaseDate,
-  required final String condition,
+  required final EquipmentCondition condition,
 }) implements Identifiable {
   // Кешований стандартний екземпляр обладнання
   static final Equipment _defaultEquipment = Equipment(
@@ -17,7 +110,7 @@ class const Equipment({
     model: 'Default equipment',
     room: 1,
     purchaseDate: DateTime(2000, 1, 1),
-    condition: 'Good',
+    condition: EquipmentCondition.good,
   );
 
   // Іменований фабричний конструктор для розбору CSV
@@ -47,7 +140,7 @@ class const Equipment({
       throw FormatException('Неправильний формат дати.');
     }
 
-    final condition = parts[5].trim();
+    final condition = EquipmentCondition.fromLabel(parts[5]);
 
     return Equipment(
       invNumber: invNumber,
@@ -65,6 +158,8 @@ class const Equipment({
   String get id => invNumber;
 
   int get ageInDays => DateTime.now().difference(purchaseDate).inDays;
+
+  EquipmentCategory get category => EquipmentCategory.fromType(type);
 
   @override
   bool operator ==(Object other) {
@@ -95,13 +190,20 @@ class const Equipment({
   }
 }
 
-const Set<String> allowedConditions = {
-  'Excellent',
-  'Good',
-  'Needs Repair',
-  'Broken',
-  'Old',
-};
+// Узагальнене сховище сутностей із обмеженням типу
+class Repository<T extends Identifiable> {
+  final Map<String, T> _items = {};
+
+  void add(T item) => _items[item.id] = item;
+
+  T? findById(String id) => _items[id];
+
+  Iterable<T> where(bool Function(T) test) => _items.values.where(test);
+
+  List<T> get all => List.unmodifiable(_items.values);
+
+  int get length => _items.length;
+}
 
 const int expectedCsvFields = 6;
 
@@ -120,7 +222,7 @@ const List<String> rawData = [
   'INV-1010,PC,Dell Optiplex 7090,301,2022-09-01,Broken',
   'INV-1011,Switch,MikroTik CRS,305,2023-02-28,Good',
   'INV-1012,Monitor,Dell UltraSharp,302,2022-09-01,Good',
-  'INV-1016,Laptop,Asus ROG,1050,2050-01-01,UnknownState',
+  'INV-1016,Laptop,Asus ROG,1050,2050-01-01,Good',
   'INV-1013,PC,Dell Optiplex,abc,2022-09-01,Good',
   'INV-1014,Printer,Epson L3150,301,202-99-99,Good',
   'INV-1015,Monitor,Samsung',
@@ -147,33 +249,11 @@ List<String> validateEquipment(Equipment item) {
     );
   }
 
-  if (!allowedConditions.contains(item.condition)) {
-    violations.add(
-      'Невідомий стан обладнання: "${item.condition}". '
-      'Очікується одне з: $allowedConditions',
-    );
-  }
-
   return violations;
 }
 
 bool Function(Equipment) makeTypeFilter(String targetType) {
   return (Equipment eq) => eq.type.toLowerCase() == targetType.toLowerCase();
-}
-
-// Узагальнене сховище сутностей із обмеженням типу
-class Repository<T extends Identifiable> {
-  final Map<String, T> _items = {};
-
-  void add(T item) => _items[item.id] = item;
-
-  T? findById(String id) => _items[id];
-
-  Iterable<T> where(bool Function(T) test) => _items.values.where(test);
-
-  List<T> get all => List.unmodifiable(_items.values);
-
-  int get length => _items.length;
 }
 
 String buildReport(

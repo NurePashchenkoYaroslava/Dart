@@ -59,6 +59,13 @@ void main() {
     '${foundEquipment != null ? "знайдено" : "не знайдено"}\n',
   );
 
+  // Перевірка обробки невідомого стану
+  try {
+    EquipmentCondition.fromLabel('UnknownState');
+  } on FormatException catch (error) {
+    print('Перевірка невідомого стану: ${error.message}\n');
+  }
+
   print('Етап 2: конвеєри обробки');
 
   final validEquipments = repository.all;
@@ -100,7 +107,7 @@ void main() {
     '${averageMonitorAge.toStringAsFixed(1)} днів\n',
   );
 
-  print('Етап 3: групування');
+  print('Етап 3: групування, категорії та домішки');
 
   final groupedByType = <String, List<Equipment>>{};
 
@@ -114,7 +121,49 @@ void main() {
 
   print('');
 
-  print('Етап 4: сортування та звіт');
+  // Перевірка поліморфізму для різних категорій
+  for (final type in ['PC', 'Monitor', 'Router']) {
+    final category = EquipmentCategory.fromType(type);
+
+    print(
+      'Тип "$type": ${category.title}, '
+      'технічне обслуговування раз на '
+      '${category.maintenanceIntervalMonths()} міс.',
+    );
+  }
+
+  // Перевірка категорії, домішки та амортизації
+  final foundPc = repository.findById('INV-1001');
+
+  if (foundPc != null) {
+    final category = foundPc.category;
+
+    print(
+      '\nКатегорія ${foundPc.invNumber}: ${category.title}, '
+      'ТО раз на ${category.maintenanceIntervalMonths()} міс., '
+      'амортизація ${(getDepreciationRate(category) * 100).toStringAsFixed(0)}%',
+    );
+
+    print(
+      'Стан потребує уваги: '
+      '${foundPc.condition.requiresAttention()}',
+    );
+
+    if (category is FirmwareUpdatable) {
+      print(category.checkFirmwareStatus(foundPc.ageInDays));
+    }
+  }
+
+  final brokenItem = repository.findById('INV-1010');
+
+  if (brokenItem != null) {
+    print(
+      'Обладнання ${brokenItem.invNumber} потребує уваги: '
+      '${brokenItem.condition.requiresAttention()}',
+    );
+  }
+
+  print('\nЕтап 4: сортування та звіт');
 
   void sortEquipments(List<Equipment> list, {bool ascending = true}) {
     list.sort((a, b) {
