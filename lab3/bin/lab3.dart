@@ -1,67 +1,57 @@
 import 'package:lab1/async_repository.dart';
 import 'package:lab1/eq_man.dart';
+import 'package:lab1/equipment_isolate.dart';
+import 'package:lab1/equipment_stream.dart';
 import 'package:lab1/future_examples.dart';
 
 Future<void> main() async {
   final repository = AsyncRepository<Equipment>();
 
-  print('=== Асинхронне сховище обладнання ===');
+  try {
+    print('=== Асинхронне сховище обладнання ===');
 
-  final equipment = Equipment.fromCsv(rawData.first);
+    final equipment = Equipment.fromCsv(rawData.first);
+    await repository.save(equipment);
+    print('Збережено обладнання: ${equipment.id}');
 
-  await repository.save(equipment);
+    final loadedEquipment = await repository.load(equipment.id);
+    print('Завантажено: ${loadedEquipment?.model ?? "Не знайдено"}');
 
-  print('Збережено обладнання: ${equipment.id}');
+    print('\n=== Демонстрація забутого await ===');
 
-  final loadedEquipment = await repository.load(equipment.id);
+    final equipmentWithoutAwait1 = Equipment.fromCsv(rawData[1]);
+    final equipmentWithoutAwait2 = Equipment.fromCsv(rawData[2]);
 
-  print(
-    'Завантажено: ${loadedEquipment?.model ?? "Не знайдено"}',
-  );
+    saveWithoutAwaitInSyncFunction(repository, equipmentWithoutAwait1);
+    print(
+      'Одразу після sync-виклику без await у сховищі: '
+      '${repository.contains(equipmentWithoutAwait1.id)}',
+    );
 
-  print('\n=== Демонстрація забутого await ===');
+    await saveWithoutAwaitInAsyncFunction(repository, equipmentWithoutAwait2);
+    print(
+      'Одразу після async-виклику без await у сховищі: '
+      '${repository.contains(equipmentWithoutAwait2.id)}',
+    );
 
-  final equipmentWithoutAwait1 = Equipment.fromCsv(rawData[1]);
-  final equipmentWithoutAwait2 = Equipment.fromCsv(rawData[2]);
+    await Future<void>.delayed(const Duration(milliseconds: 450));
 
-  saveWithoutAwaitInSyncFunction(
-    repository,
-    equipmentWithoutAwait1,
-  );
+    final savedFirst = await repository.load(equipmentWithoutAwait1.id);
+    final savedSecond = await repository.load(equipmentWithoutAwait2.id);
 
-  print('Основна програма продовжила виконання.');
+    print('Після паузи 450 мс (перший запис): ${savedFirst != null}');
+    print('Після паузи 450 мс (другий запис): ${savedSecond != null}');
 
-  await saveWithoutAwaitInAsyncFunction(
-    repository,
-    equipmentWithoutAwait2,
-  );
+    await repository.delete(equipment.id);
+    final deletedEquipment = await repository.load(equipment.id);
+    print('Після видалення запис існує: ${deletedEquipment != null}');
 
-  print('Асинхронна функція завершилася, не чекаючи збереження.');
-
-  await Future<void>.delayed(
-    const Duration(milliseconds: 350),
-  );
-
-  final savedFirst = await repository.load(
-    equipmentWithoutAwait1.id,
-  );
-
-  final savedSecond = await repository.load(
-    equipmentWithoutAwait2.id,
-  );
-
-  print('Результат першого збереження: ${savedFirst != null}');
-  print('Результат другого збереження: ${savedSecond != null}');
-
-  await repository.delete(equipment.id);
-
-  final deletedEquipment = await repository.load(equipment.id);
-
-  print('Після видалення запис існує: '
-      '${deletedEquipment != null}');
-
-  // Демонстрація асинхронного виконання та обробки помилок.
-  await FutureExamples.run();
+    await FutureExamples.run();
+    await demonstrateStreams(repository);
+    await demonstrateIsolates();
+  } finally {
+    await repository.dispose();
+  }
 }
 
 /// Демонструє відкидання Future у синхронній функції.

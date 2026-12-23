@@ -4,6 +4,7 @@ import 'dart:async';
 class FutureExamples {
   /// Запускає всі демонстрації Future.
   static Future<void> run() async {
+    await demonstrateEventLoop();
     await compareSequentialAndParallelExecution();
 
     await compareFutureWaitAndParallelWait();
@@ -48,9 +49,7 @@ class FutureExamples {
 
   /// Імітує одну асинхронну операцію тривалістю 500 мс.
   static Future<void> simulateOperation(String name) async {
-    await Future<void>.delayed(
-      const Duration(milliseconds: 500),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 500));
 
     print('Операція $name завершена');
   }
@@ -81,18 +80,14 @@ class FutureExamples {
       ].wait;
 
       print('Результати: $results');
-    } on ParallelWaitError<List<String?>, List<AsyncError?>> catch (
-      error
-    ) {
+    } on ParallelWaitError<List<String?>, List<AsyncError?>> catch (error) {
       print('Успішні результати: ${error.values}');
 
       for (var i = 0; i < error.errors.length; i++) {
         final taskError = error.errors[i];
 
         if (taskError != null) {
-          print(
-            'Помилка операції ${i + 1}: ${taskError.error}',
-          );
+          print('Помилка операції ${i + 1}: ${taskError.error}');
         }
       }
     }
@@ -100,18 +95,14 @@ class FutureExamples {
 
   /// Імітує успішне завершення операції.
   static Future<String> successfulOperation(String name) async {
-    await Future<void>.delayed(
-      const Duration(milliseconds: 150),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 150));
 
     return '$name: успішно';
   }
 
   /// Імітує операцію, яка завершується помилкою.
   static Future<String> failingOperation() async {
-    await Future<void>.delayed(
-      const Duration(milliseconds: 150),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 150));
 
     throw StateError('Помилка під час виконання операції');
   }
@@ -130,16 +121,12 @@ class FutureExamples {
         }
       },
       (error, stackTrace) {
-        print(
-          'Помилку перехоплено за межами локального try/catch: $error',
-        );
+        print('Помилку перехоплено за межами локального try/catch: $error');
       },
     );
 
     // Очікуємо, поки асинхронна помилка виникне.
-    await Future<void>.delayed(
-      const Duration(milliseconds: 200),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
 
     print('\n=== Асинхронна помилка з await ===');
 
@@ -152,10 +139,27 @@ class FutureExamples {
 
   /// Створює асинхронну помилку після невеликої затримки.
   static Future<void> throwAsyncError() async {
-    await Future<void>.delayed(
-      const Duration(milliseconds: 100),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
 
     throw StateError('Демонстраційна асинхронна помилка');
+  }
+
+  /// Демонструє порядок виконання синхронного коду,
+  /// черги мікрозадач і черги подій.
+  static Future<void> demonstrateEventLoop() async {
+    print('\n=== Цикл подій: microtask vs event queue ===');
+    print('1. Синхронний початок');
+
+    final eventFuture = Future<void>(() {
+      print('4. Черга подій (Future)');
+    });
+
+    scheduleMicrotask(() {
+      print('3. Черга мікрозадач (scheduleMicrotask)');
+    });
+
+    print('2. Синхронний кінець');
+
+    await eventFuture;
   }
 }
