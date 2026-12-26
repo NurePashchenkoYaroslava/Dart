@@ -1,4 +1,4 @@
-import 'package:lab1/eq_man.dart';
+import 'package:lab1/lab1.dart';
 
 void main() {
   print('Етап 1: розбір, валідація та сховище');

@@ -6,10 +6,19 @@ abstract interface class Identifiable {
 
 /// Перелічення можливих станів обладнання з полями та методами оцінювання.
 enum EquipmentCondition {
+  /// Відмінний стан, повністю справне обладнання.
   excellent('Excellent', isOperational: true, priorityScore: 1),
+
+  /// Добрий робочий стан.
   good('Good', isOperational: true, priorityScore: 2),
+
+  /// Потребує планового або позапланового ремонту.
   needsRepair('Needs Repair', isOperational: false, priorityScore: 4),
+
+  /// Несправне обладнання, непридатне до роботи.
   broken('Broken', isOperational: false, priorityScore: 5),
+
+  /// Застаріле обладнання, що поки придатне до експлуатації.
   old('Old', isOperational: true, priorityScore: 3);
 
   /// Створює константний елемент стану обладнання.

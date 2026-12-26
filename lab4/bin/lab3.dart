@@ -1,8 +1,4 @@
-import 'package:lab1/async_repository.dart';
-import 'package:lab1/eq_man.dart';
-import 'package:lab1/equipment_isolate.dart';
-import 'package:lab1/equipment_stream.dart';
-import 'package:lab1/future_examples.dart';
+import 'package:lab1/lab1.dart';
 
 Future<void> main() async {
   final repository = AsyncRepository<Equipment>();
