@@ -199,6 +199,100 @@ class const Equipment({
   /// Повертає кешований стандартний екземпляр обладнання.
   factory Equipment.defaultEquipment() => _defaultEquipment;
 
+  /// Створює копію об'єкта [Equipment] із заміною переданих полів.
+  Equipment copyWith({
+    String? invNumber,
+    String? type,
+    String? model,
+    int? room,
+    DateTime? purchaseDate,
+    EquipmentCondition? condition,
+  }) {
+    return Equipment(
+      invNumber: invNumber ?? this.invNumber,
+      type: type ?? this.type,
+      model: model ?? this.model,
+      room: room ?? this.room,
+      purchaseDate: purchaseDate ?? this.purchaseDate,
+      condition: condition ?? this.condition,
+    );
+  }
+
+  /// Серіалізує сутність обладнання у JSON-сумісну мапу.
+  Map<String, Object?> toJson() => {
+    'invNumber': invNumber,
+    'type': type,
+    'model': model,
+    'room': room,
+    'purchaseDate': purchaseDate.toIso8601String(),
+    'condition': condition.label,
+  };
+
+  /// Створює екземпляр [Equipment] із JSON-мапи [json] з явною перевіркою типів.
+  ///
+  /// Кидає [FormatException], якщо поле відсутнє, має невірний тип або формат.
+  factory Equipment.fromJson(Map<String, Object?> json) {
+    final invNumber = json['invNumber'];
+    if (invNumber is! String || !invRegex.hasMatch(invNumber.trim())) {
+      throw const FormatException(
+        'Поле "invNumber" має бути рядком формату AAA-0000.',
+      );
+    }
+
+    final type = json['type'];
+    if (type is! String || type.trim().isEmpty) {
+      throw const FormatException('Поле "type" має бути непорожнім рядком.');
+    }
+
+    final model = json['model'];
+    if (model is! String || model.trim().isEmpty) {
+      throw const FormatException('Поле "model" має бути непорожнім рядком.');
+    }
+
+    final room = json['room'];
+    if (room is! int) {
+      throw const FormatException('Поле "room" має бути цілим числом.');
+    }
+
+    final rawDate = json['purchaseDate'];
+    if (rawDate is! String) {
+      throw const FormatException(
+        'Поле "purchaseDate" має бути рядком дати ISO-8601.',
+      );
+    }
+
+    final trimmedDate = rawDate.trim();
+    final purchaseDate = DateTime.tryParse(trimmedDate);
+    if (purchaseDate == null) {
+      throw FormatException('Некоректна дата "purchaseDate": "$rawDate".');
+    }
+
+    // Перевірка календарної коректності для короткої дати YYYY-MM-DD.
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(trimmedDate)) {
+      final normalized =
+          '${purchaseDate.year.toString().padLeft(4, '0')}-'
+          '${purchaseDate.month.toString().padLeft(2, '0')}-'
+          '${purchaseDate.day.toString().padLeft(2, '0')}';
+      if (normalized != trimmedDate) {
+        throw FormatException('Неіснуюча календарна дата: "$trimmedDate".');
+      }
+    }
+
+    final rawCondition = json['condition'];
+    if (rawCondition is! String) {
+      throw const FormatException('Поле "condition" має бути рядком.');
+    }
+
+    return Equipment(
+      invNumber: invNumber.trim(),
+      type: type.trim(),
+      model: model.trim(),
+      room: room,
+      purchaseDate: purchaseDate,
+      condition: EquipmentCondition.fromLabel(rawCondition),
+    );
+  }
+
   @override
   String get id => invNumber;
 
