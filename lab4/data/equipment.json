@@ -1,0 +1,106 @@
+[
+  {
+    "invNumber": "INV-1001",
+    "type": "PC",
+    "model": "Dell Optiplex 7090",
+    "room": 301,
+    "purchaseDate": "2022-09-01T00:00:00.000",
+    "condition": "Good"
+  },
+  {
+    "invNumber": "INV-1002",
+    "type": "Monitor",
+    "model": "Dell UltraSharp",
+    "room": 301,
+    "purchaseDate": "2022-09-01T00:00:00.000",
+    "condition": "Good"
+  },
+  {
+    "invNumber": "INV-1003",
+    "type": "PC",
+    "model": "HP EliteDesk",
+    "room": 302,
+    "purchaseDate": "2021-05-15T00:00:00.000",
+    "condition": "Needs Repair"
+  },
+  {
+    "invNumber": "INV-1004",
+    "type": "Projector",
+    "model": "Epson EB-X05",
+    "room": 301,
+    "purchaseDate": "2020-11-10T00:00:00.000",
+    "condition": "Good"
+  },
+  {
+    "invNumber": "INV-1005",
+    "type": "Printer",
+    "model": "HP LaserJet Pro",
+    "room": 305,
+    "purchaseDate": "2023-01-20T00:00:00.000",
+    "condition": "Excellent"
+  },
+  {
+    "invNumber": "INV-1006",
+    "type": "PC",
+    "model": "Dell Optiplex 7090",
+    "room": 302,
+    "purchaseDate": "2022-09-01T00:00:00.000",
+    "condition": "Good"
+  },
+  {
+    "invNumber": "INV-1007",
+    "type": "Router",
+    "model": "Cisco Catalyst",
+    "room": 305,
+    "purchaseDate": "2019-04-12T00:00:00.000",
+    "condition": "Old"
+  },
+  {
+    "invNumber": "INV-1008",
+    "type": "Monitor",
+    "model": "LG 27UP850",
+    "room": 303,
+    "purchaseDate": "2023-08-14T00:00:00.000",
+    "condition": "Excellent"
+  },
+  {
+    "invNumber": "INV-1009",
+    "type": "PC",
+    "model": "Lenovo ThinkCentre",
+    "room": 303,
+    "purchaseDate": "2021-12-01T00:00:00.000",
+    "condition": "Good"
+  },
+  {
+    "invNumber": "INV-1010",
+    "type": "PC",
+    "model": "Dell Optiplex 7090",
+    "room": 301,
+    "purchaseDate": "2022-09-01T00:00:00.000",
+    "condition": "Broken"
+  },
+  {
+    "invNumber": "INV-1011",
+    "type": "Switch",
+    "model": "MikroTik CRS",
+    "room": 305,
+    "purchaseDate": "2023-02-28T00:00:00.000",
+    "condition": "Good"
+  },
+  {
+    "invNumber": "INV-1012",
+    "type": "Monitor",
+    "model": "Dell UltraSharp",
+    "room": 302,
+    "purchaseDate": "2022-09-01T00:00:00.000",
+    "condition": "Good"
+  },
+  {
+    "invNumber": "INV-5001",
+    "type": "PC",
+    "model": "Dell Lab",
+    "room": 304,
+    "purchaseDate": "2025-05-01T00:00:00.000",
+    "condition": "Good"
+  }
+]
