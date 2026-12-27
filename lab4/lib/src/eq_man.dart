@@ -229,7 +229,6 @@ class const Equipment({
   };
 
   /// Створює екземпляр [Equipment] із JSON-мапи [json] з явною перевіркою типів.
-  ///
   /// Кидає [FormatException], якщо поле відсутнє, має невірний тип або формат.
   factory Equipment.fromJson(Map<String, Object?> json) {
     final invNumber = json['invNumber'];

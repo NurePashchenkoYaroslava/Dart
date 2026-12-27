@@ -94,13 +94,5 @@
     "room": 302,
     "purchaseDate": "2022-09-01T00:00:00.000",
     "condition": "Good"
-  },
-  {
-    "invNumber": "INV-5001",
-    "type": "PC",
-    "model": "Dell Lab",
-    "room": 304,
-    "purchaseDate": "2025-05-01T00:00:00.000",
-    "condition": "Good"
   }
 ]

@@ -131,7 +131,16 @@ Future<int> runLab4Cli(
   }
 
   final command = results.command;
-  if (results.flag('help') || command == null) {
+  if (results.flag('help')) {
+    _printLab4Usage(parser, outSink);
+    return 0;
+  }
+  if (command == null) {
+    if (results.rest.isNotEmpty) {
+      errSink.writeln('Невідома команда: ${results.rest.first}');
+      _printLab4Usage(parser, errSink);
+      return _exitUsage;
+    }
     _printLab4Usage(parser, outSink);
     return 0;
   }

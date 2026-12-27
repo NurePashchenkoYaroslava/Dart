@@ -106,7 +106,6 @@ Future<Map<String, int>> scanDirectoryExtensions(String directoryPath) async {
 
 /// Рахує кількість рядків у текстовому файлі [filePath] потоково через
 /// [File.openRead] з конвеєром декодерів, не завантажуючи файл у пам'ять цілком.
-///
 /// Кидає [FileSystemException], якщо файл не існує.
 Future<int> countLinesStreaming(String filePath) async {
   final file = File(p.normalize(filePath));
